@@ -1,0 +1,145 @@
+BAIKALSPHERE - FOLDER STRUCTURE
+===============================
+
+baikalsphere-web/
+├── public/                         Browser ko seedha milne wali files (favicon, dummy PDF).
+├── scripts/                        Dev helper scripts (pdf-pages.swift – PDF se page images, Standard Definitions ke liye).
+├── dist/                           npm run build ka output. Haath se edit nahi karna (git mein nahi jaata).
+├── node_modules/                   Installed packages. Haath se edit nahi karna (git mein nahi jaata).
+└── src/                            Poora app ka code.
+    ├── components/                 Shared UI pieces jo har screen use karti hai (Button, Tag, DataTable, DateRangePicker, DatePicker, ImageLightbox, form fields ...).
+    ├── context/                    App-wide state: login session (Auth) aur light/dark theme.
+    ├── hooks/                      Reusable React hooks (data load karna, mobile check, badge counts).
+    ├── layout/                     Login ke baad ka frame: Topbar, Sidebar aur unke beech page.
+    ├── screens/                    App ki saari screens; har screen apne folder mein.
+    │   ├── Home/                   Home screen (modules ke cards).
+    │   ├── Login/                  Sign-in screen.
+    │   ├── Profile/                My Profile screen (account details, theme, sign out).
+    │   └── Modules/                Saare modules ki list (modulesList.js) + har module ka apna folder.
+    │       ├── RestaurantFeedback/ Restaurant Feedback module ki screens (list, details, new feedback, PDF) aur routes.
+    │       ├── Amc/                AMC renewal approval (list, details, edit, document, generated PDF).
+    │       ├── GuestGlitch/        Guest Glitch (corporate dashboard, list, details, new / edit, GM close, 3 PDFs: detail, list, dashboard).
+    │       ├── ExpenseCostHead/    Expense Cost Heads – category → heads → expense items, add / edit / delete (popups), PDF (frontend se).
+    │       ├── GuestMet/           Guest Met Report (corporate dashboard, daily list + master data, new / edit met, report, 2 PDFs).
+    │       ├── CompForm/           Comp. Form – complimentary room approval (corporate dashboard, list, new request form, report, details, list PDF, dashboard PDF).
+    │       ├── IncidentReport/     Incident Report (corporate dashboard, list, details, new incident, summary report, 4 PDFs: detail, list, report, dashboard).
+    │       ├── HLPReport/          HLP Report – entry form (pehla page) + monthly report + monthly yesterday report (day-wise) + report: ek din ke KPIs (kal vs pichhle saal ka same din) + PDF.
+    │       ├── Standard/           Standard Definitions – Expense Head / Segments: PDF + pages/ (PDF se bani page images), read-only.
+    │       ├── CreditApplication/  Credit Application – company credit approval FC → GM (list + list PDF, new / edit application form, report + report PDF, details + documents, AR ID, PDF; approval FC → GM AMC jaisa).
+    │       ├── CentralContracts/   Central Contracts – central purchase contracts (list, add / edit form, details + documents, document viewer, PDF).
+    │       └── Consultants/        Consultants + Vendors – ek hi page (brand → categories + companies, add/edit popups), config se dono chalte hain.
+    ├── services/                   Data laane wali files (abhi dummy data; real API aane par yahi API call karengi).
+    │   ├── Common/                 Fake API helper aur common data (badge counts).
+    │   ├── Auth/                   Login, user aur hotels list.
+    │   ├── Notifications/          Header bell ke notifications.
+    │   └── Modules/                Har module ki service, screens/Modules jaise hi naam se.
+    │       ├── RestaurantFeedback/ Restaurant Feedback ka data aur functions.
+    │       ├── Amc/                AMC ka data aur functions.
+    │       ├── ExpenseCostHead/    Expense Cost Heads ka seed data + dummy CRUD service (TODO: API).
+    │       ├── GuestGlitch/        Guest Glitch ka data aur functions.
+    │       ├── GuestMet/           Guest Met Report ka data aur functions.
+    │       ├── CompForm/           Comp. Form ka data aur functions.
+    │       ├── IncidentReport/     Incident Report ka data aur functions.
+    │       ├── HLPReport/          HLP Report ka data aur functions.
+    │       ├── CreditApplication/  Credit Application ka data aur functions.
+    │       ├── CentralContracts/   Central Contracts ka data aur functions.
+    │       └── Consultants/        Consultants + Vendors ka data aur functions.
+    ├── theme/                      Colors (light/dark), shadows, status tag colors aur number format helpers.
+    └── utils/                      Chhote helper functions (share, PDF download, PDF banana – simplePdf, CSV download, date ranges, zoom).
+
+
+NAYA MODULE ADD KARNA HO TO
+---------------------------
+src/screens/Modules/<ModuleName>/     screens + routes.jsx
+src/services/Modules/<ModuleName>/    us module ki service
+src/screens/Modules/modulesList.js    module ki entry (Home + Sidebar + search mein dikhega)
+
+
+APP KAISE CHALTA HAI (FLOW CHART)
+=================================
+
+                    ┌──────────────────────────────┐
+                    │  npm run dev  (Vite start)   │
+                    │  http://localhost:5173       │
+                    └──────────────┬───────────────┘
+                                   ▼
+                    ┌──────────────────────────────┐
+                    │  index.html                  │
+                    │  #root div + main.jsx load   │
+                    └──────────────┬───────────────┘
+                                   ▼
+                    ┌──────────────────────────────┐
+                    │  src/main.jsx                │
+                    │  1. sahi theme (light/dark)  │
+                    │  2. <App /> ko #root mein    │
+                    └──────────────┬───────────────┘
+                                   ▼
+                    ┌──────────────────────────────┐
+                    │  src/App.jsx                 │
+                    │  ThemeProvider  (context/)   │
+                    │  AuthProvider   (context/)   │
+                    │  BrowserRouter + Toaster     │
+                    └──────────────┬───────────────┘
+                                   ▼
+                    ┌──────────────────────────────┐
+                    │  src/routes.jsx              │
+                    │  Login hai ya nahi?          │
+                    └───────┬──────────────┬───────┘
+                  Nahi      │              │      Haan
+                            ▼              ▼
+    ┌──────────────────────────┐   ┌──────────────────────────────────┐
+    │  screens/Login/          │   │  layout/AppLayout.jsx            │
+    │  Sign in dabao ──────────┼──►│  Topbar (upar) + Sidebar (left)  │
+    └──────────────────────────┘   │  + beech mein page               │
+                                   └────────────────┬─────────────────┘
+                                                    │ URL ke hisaab se
+              ┌───────────────────┬─────────────────┼──────────────────┐
+              ▼                   ▼                 ▼                  ▼
+     ┌─────────────────┐ ┌─────────────────┐ ┌──────────────────┐ ┌──────────────────┐
+     │  /              │ │  /profile       │ │  /<module>       │ │  galat URL       │
+     │  screens/Home/  │ │  screens/       │ │  screens/Modules/│ │  components/     │
+     │  module cards   │ │  Profile/       │ │  <Module>/       │ │  NotFound        │
+     └────────┬────────┘ └─────────────────┘ │  routes.jsx      │ └──────────────────┘
+              │                              │  (apne aap judta)│
+              │  card click                  └────────┬─────────┘
+              └──────────────────────────────────────►│
+                                                      ▼
+                                   ┌──────────────────────────────────┐
+                                   │  Module screen                   │
+                                   │  jaise RestaurantFeedback/       │
+                                   │  FeedbackList.jsx                │
+                                   └───────┬──────────────────┬───────┘
+                          data chahiye     │                  │   UI banana hai
+                                           ▼                  ▼
+                    ┌──────────────────────────┐   ┌──────────────────────────┐
+                    │  hooks/useFetch.js       │   │  components/             │
+                    │  { data, loading,        │   │  DataTable, Tag, Button, │
+                    │    refresh }             │   │  DateRangePicker ...     │
+                    └────────────┬─────────────┘   │  + theme/ ke colors      │
+                                 ▼                 └──────────────────────────┘
+                    ┌──────────────────────────┐
+                    │  services/Modules/       │
+                    │  <Module>/<module>.js    │
+                    └────────────┬─────────────┘
+                                 ▼
+                    ┌──────────────────────────┐
+                    │  services/Common/        │
+                    │  fakeApi.js              │
+                    │  (abhi dummy data;       │
+                    │   baad mein real API)    │
+                    └────────────┬─────────────┘
+                                 │ data wapas
+                                 ▼
+                    Module screen par list / table / cards dikhte hain
+
+
+Module ke andar ka flow (Restaurant Feedback):
+
+  Home card / Sidebar / Topbar search
+            │
+            ▼
+  FeedbackList  (/restaurant-feedback)  ── "+ New feedback" ──►  NewFeedback  (/restaurant-feedback/new)
+            │                           ── "PDF" ────────────►  FeedbackPdf  (/restaurant-feedback/pdf)
+            │ row / card click                                      │ Submit
+            ▼                                                       ▼
+  FeedbackDetails  (/restaurant-feedback/details)            wapas FeedbackList

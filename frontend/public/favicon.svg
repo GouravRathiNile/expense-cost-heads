@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>
+    .disc { fill: #141E36; } .wave { fill: #FFFFFF; }
+    @media (prefers-color-scheme: dark) { .disc { fill: #FFFFFF; } .wave { fill: #141E36; } }
+  </style>
+  <circle class="disc" cx="32" cy="32" r="30"/>
+  <path class="wave" d="M8 41 C8 24 19 11 34 11 C47 11 56 21 56 33 C56 42 50 47.5 43 47 C37.5 46.5 35 42 37 38.5 C39 35.5 43.5 35.5 45 38.5 C47 32 43 25 35 25 C24 25 15 32 8 41 Z"/>
+</svg>
