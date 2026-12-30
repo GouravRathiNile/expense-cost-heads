@@ -4,7 +4,6 @@ Expense categories → expense heads → expense items, with add / edit / delete
 
 - `backend/`: Express + PostgreSQL API (TypeScript)
 - `frontend/`: Next.js App Router UI (TypeScript)
-- `expense-cost-heads-frontend/`: the original React + Vite version with dummy data, kept for reference only
 
 ## Run it
 
