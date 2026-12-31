@@ -1,10 +1,10 @@
 import { Suspense } from 'react'
 import ExpenseCostHeadsPdf from '../../../components/ExpenseCostHeadsPdf'
-import Loader from '../../../components/Loader'
+import { CardSpinner } from '../../../components/Loading'
 
 export default function ExpenseCostHeadsPdfPage() {
   return (
-    <Suspense fallback={<Loader />}>
+    <Suspense fallback={<CardSpinner />}>
       <ExpenseCostHeadsPdf />
     </Suspense>
   )

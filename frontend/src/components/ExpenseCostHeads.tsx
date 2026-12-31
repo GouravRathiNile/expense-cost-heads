@@ -2,73 +2,87 @@
 
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
-import toast from 'react-hot-toast'
-import { LuChevronsDownUp, LuChevronsUpDown, LuFileText, LuFolderPlus, LuFolderTree, LuListTree, LuReceiptText, LuTags } from 'react-icons/lu'
-import { api, errorText } from '../lib/api'
-import { countAll, filterCategories } from '../lib/expenseHelpers'
-import { fmtWhole, plural } from '../lib/format'
+import { LuChevronsDownUp, LuChevronsUpDown, LuFileText, LuFolderTree, LuInbox, LuListTree, LuPlus, LuSearch, LuTag, LuTriangleAlert } from 'react-icons/lu'
+import { api } from '../lib/api'
+import { type Editor, buttonId, countAll, filterCategories } from '../lib/expenseHelpers'
+import { fmtWhole } from '../lib/format'
 import { useFetch } from '../lib/useFetch'
-import type { ExpenseCategory, ExpenseHead } from '../types/api'
 import Button from './Button'
-import ConfirmDialog from './ConfirmDialog'
+import CategoryForm from './CategoryForm'
 import ExpenseCategoryCard from './ExpenseCategoryCard'
-import ExpenseHeadModal from './ExpenseHeadModal'
-import { Select } from './FormFields'
-import Loader from './Loader'
-import NameModal from './NameModal'
+import HeadForm from './HeadForm'
+import { ListSkeleton } from './Loading'
 import NoData from './NoData'
-import ScreenHeader from './ScreenHeader'
+import PageHeader from './PageHeader'
 import SearchBox from './SearchBox'
+import Select from './Select'
 import StatCard from './StatCard'
 
 const ALL = 'all'
 const PATH = '/expense-cost-head'
 
-/** What the "Delete?" dialog is about. */
-type DeleteTarget = { category: ExpenseCategory; head?: ExpenseHead }
-
-function deleteText({ category, head }: DeleteTarget) {
-  if (head) {
-    const n = head.items.length
-    return { title: 'Delete this expense head?', message: `"${head.name}"${n ? ` with its ${plural(n, 'item', 'items')}` : ''} will be deleted.` }
-  }
-  const { heads, items } = countAll([category])
-  return {
-    title: 'Delete this category?',
-    message: `"${category.name}"${heads ? ` with its ${plural(heads, 'head', 'heads')} and ${plural(items, 'item', 'items')}` : ''} will be deleted.`,
-  }
-}
-
 /**
- * Expense Cost Heads: category → expense heads → expense items, with add / edit / delete at every level (popups).
- * ?category=<id> keeps the selected category.
+ * Expense Cost Heads: category → expense heads → expense items. Add and edit forms open in a side panel; deleting asks in place.
+ * ?category=<id> keeps the selected category; ?q= fills the search (used by the top-bar search).
  */
 export default function ExpenseCostHeads() {
   const router = useRouter()
   const params = useSearchParams()
-  const [q, setQ] = useState('')
-  const [collapsed, setCollapsed] = useState(() => new Set<number>()) // ids of closed categories
-  const [categoryModal, setCategoryModal] = useState<{ category: ExpenseCategory | null } | null>(null)
-  const [headModal, setHeadModal] = useState<{ category: ExpenseCategory; head: ExpenseHead | null } | null>(null)
-  const [toDelete, setToDelete] = useState<DeleteTarget | null>(null)
-  const [deleting, setDeleting] = useState(false)
+  const urlQ = params.get('q') ?? ''
+  const [q, setQ] = useState(urlQ)
+  const [seenUrlQ, setSeenUrlQ] = useState(urlQ)
+  const [closed, setClosed] = useState(() => new Set<number>()) // ids of collapsed categories
+  const [editor, setEditor] = useState<Editor | null>(null)
+  if (urlQ !== seenUrlQ) {
+    setSeenUrlQ(urlQ)
+    if (urlQ) {
+      setQ(urlQ)
+      setEditor(null)
+    }
+  }
 
   const { data, loading, refresh } = useFetch(api.listCategories)
   const list = data ?? []
   const selected = list.find((c) => String(c.id) === params.get('category'))
   const label = selected?.name ?? 'All categories'
-  const query = selected ? `?category=${selected.id}` : ''
-  const selectCategory = (id: string) => router.replace(id === ALL ? PATH : `${PATH}?category=${id}`, { scroll: false })
+  const showCategory = (id: string) => router.replace(id === ALL ? PATH : `${PATH}?category=${id}`, { scroll: false })
+
+  /** For everything else on the page: an open "Delete …?" question goes away. */
+  const leaving = (action: () => void) => {
+    setEditor(null)
+    action()
+  }
+  const closeEditor = () => {
+    if (!editor) return
+    const id = buttonId(editor)
+    setEditor(null)
+    requestAnimationFrame(() => document.getElementById(id)?.focus())
+  }
+  const openEditor = (next: Editor) => {
+    setEditor(next)
+    if (next.kind === 'add-head') setClosed((s) => new Set([...s].filter((id) => id !== next.categoryId)))
+  }
+  const onSaved = () => {
+    closeEditor()
+    void refresh()
+  }
+  const search = (text: string) =>
+    leaving(() => {
+      setQ(text)
+      if (urlQ) showCategory(selected ? String(selected.id) : ALL) // drop ?q=, so the same search result can be opened again
+    })
 
   const shown = filterCategories(list, selected?.id ?? null, q)
   const totals = countAll(shown)
-  const allOpen = shown.every((c) => !collapsed.has(c.id))
+  const allOpen = shown.every((c) => !closed.has(c.id))
   const toggle = (id: number) =>
-    setCollapsed((s) => {
-      const next = new Set(s)
-      if (!next.delete(id)) next.add(id)
-      return next
-    })
+    leaving(() =>
+      setClosed((s) => {
+        const next = new Set(s)
+        if (!next.delete(id)) next.add(id)
+        return next
+      }),
+    )
 
   // Dropdown counts: search applied, category not.
   const matches = filterCategories(list, null, q)
@@ -76,124 +90,90 @@ export default function ExpenseCostHeads() {
     { value: ALL, label: `All categories (${countAll(matches).heads})` },
     ...list.map((c) => ({ value: String(c.id), label: `${c.name} (${matches.find((m) => m.id === c.id)?.heads.length ?? 0})` })),
   ]
+  // Search can hide heads, so forms get the category as it really is.
+  const edited = editor && editor.kind !== 'new-category' ? list.find((c) => c.id === editor.categoryId) : undefined
+  const form = { onSaved, onClose: closeEditor }
+  const filtered = !!q.trim() || !!selected
 
-  // Search can hide heads, so popups always get the category as it really is.
-  const full = (c: ExpenseCategory) => list.find((x) => x.id === c.id) ?? c
-  const actions = {
-    editCategory: (c: ExpenseCategory) => setCategoryModal({ category: c }),
-    deleteCategory: (c: ExpenseCategory) => setToDelete({ category: full(c) }),
-    addHead: (c: ExpenseCategory) => setHeadModal({ category: full(c), head: null }),
-    editHead: (c: ExpenseCategory, head: ExpenseHead) => setHeadModal({ category: full(c), head }),
-  }
-
-  const confirmDelete = async ({ category, head }: DeleteTarget) => {
-    setDeleting(true)
-    try {
-      if (head) {
-        await api.deleteHead(head.id)
-        setHeadModal(null) // delete starts from the head popup
-      } else {
-        await api.deleteCategory(category.id)
-        if (selected?.id === category.id) selectCategory(ALL)
-      }
-      toast.success(head ? 'Expense head deleted!' : 'Category deleted!')
-      setToDelete(null)
-      void refresh()
-    } catch (e) {
-      toast.error(errorText(e))
-    } finally {
-      setDeleting(false)
-    }
-  }
-
-  const editing = categoryModal?.category
   return (
-    <div>
-      <ScreenHeader
-        title="Expense Cost Heads"
-        highlight={label}
-        backTo="/"
-        subtitle={`${plural(totals.heads, 'head', 'heads')} · ${plural(totals.items, 'expense item', 'expense items')}`}
-      >
-        <Button size="md" variant="info" icon={LuFileText} onClick={() => router.push(`/expense-cost-head/pdf${query}`)}>
+    <>
+      <PageHeader title="Expense Cost Heads" subtitle="Expense categories, their heads and items. One list for all hotels.">
+        <Button icon={LuFileText} onClick={() => leaving(() => router.push(`${PATH}/pdf${selected ? `?category=${selected.id}` : ''}`))}>
           PDF
         </Button>
-        <Button size="md" icon={LuFolderPlus} onClick={() => setCategoryModal({ category: null })}>
-          Add Category
+        <Button id={buttonId({ kind: 'new-category' })} variant="primary" icon={LuPlus} disabled={!data} onClick={() => openEditor({ kind: 'new-category' })}>
+          Add category
         </Button>
-      </ScreenHeader>
+      </PageHeader>
 
-      {/* Toolbar (same as the other list pages): category dropdown left, search + expand / collapse right */}
-      <div className="mb-4 flex flex-col gap-2 rounded-2xl border border-borderSoft bg-surface p-3 shadow-card sm:flex-row sm:flex-wrap sm:items-center">
-        <Select
-          label="Category"
-          icon={LuFolderTree}
-          value={selected ? String(selected.id) : ALL}
-          onChange={selectCategory}
-          options={options}
-          className="w-full sm:w-72"
-        />
-        <span className="hidden flex-1 md:block" />
-        <SearchBox value={q} onChange={setQ} placeholder="Search category, head or expense item" className="w-full sm:w-80" />
+      {data && (
+        <div className="mb-4 grid gap-3.5 md:grid-cols-3">
+          <StatCard icon={LuFolderTree} tone="brand" label="Categories" value={fmtWhole(totals.categories)} hint={label} />
+          <StatCard icon={LuListTree} tone="info" label="Expense heads" value={fmtWhole(totals.heads)} hint={q.trim() ? 'Matching the search' : 'In the selection'} />
+          <StatCard icon={LuTag} tone="violet" label="Expense items" value={fmtWhole(totals.items)} hint="Across these heads" />
+        </div>
+      )}
+
+      <div className="card mb-4 flex flex-wrap items-center gap-2.5 px-3.5 py-3">
+        <SearchBox value={q} onChange={search} placeholder="Search category, head or item" className="w-full sm:w-80" />
+        <Select label="Category" value={selected ? String(selected.id) : ALL} onChange={(id) => leaving(() => showCategory(id))} options={options} clearTo={ALL} className="w-full sm:w-72" />
         {shown.length > 0 && (
-          <Button size="sm" variant="outline" icon={allOpen ? LuChevronsDownUp : LuChevronsUpDown} onClick={() => setCollapsed(allOpen ? new Set(shown.map((c) => c.id)) : new Set<number>())}>
+          <Button size="sm" icon={allOpen ? LuChevronsDownUp : LuChevronsUpDown} onClick={() => leaving(() => setClosed(allOpen ? new Set(shown.map((c) => c.id)) : new Set<number>()))} className="sm:ml-auto">
             {allOpen ? 'Collapse all' : 'Expand all'}
           </Button>
         )}
       </div>
 
-      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatCard icon={LuFolderTree} tone="info" label="Categories" value={fmtWhole(totals.categories)} caption={label} />
-        <StatCard icon={LuListTree} tone="violet" label="Expense heads" value={fmtWhole(totals.heads)} caption={q ? 'Matching the search' : 'In the selection'} />
-        <StatCard icon={LuTags} tone="teal" label="Expense items" value={fmtWhole(totals.items)} caption="Across all heads" />
-      </div>
-
-      {data === null ? (
+      {!data ? (
         loading ? (
-          <Loader />
+          <ListSkeleton />
         ) : (
-          <NoData icon={LuReceiptText} text="Could not load the expense heads">
-            <Button size="md" variant="outline" onClick={refresh} className="mt-2">
+          <NoData error icon={LuTriangleAlert} text="Could not load the expense heads" hint="Check that the backend is running.">
+            <Button size="sm" onClick={refresh}>
               Try again
             </Button>
           </NoData>
         )
-      ) : shown.length === 0 ? (
-        <NoData icon={LuReceiptText} text="No expense heads found" subtitle={q.trim() ? `Nothing matches “${q.trim()}”` : undefined} />
+      ) : shown.length > 0 ? (
+        shown.map((c) => (
+          <ExpenseCategoryCard
+            key={c.id}
+            category={c}
+            all={list}
+            q={q}
+            open={!closed.has(c.id)}
+            onToggle={() => toggle(c.id)}
+            deleting={editor?.kind === 'delete-category' && editor.categoryId === c.id}
+            onEdit={openEditor}
+            onCancel={closeEditor}
+            onDeleted={() => {
+              if (selected?.id === c.id) showCategory(ALL)
+              onSaved()
+            }}
+          />
+        ))
+      ) : filtered ? (
+        <NoData icon={LuSearch} text="No results match your search">
+          <Button
+            size="sm"
+            onClick={() =>
+              leaving(() => {
+                setQ('')
+                showCategory(ALL)
+              })
+            }
+          >
+            Clear search
+          </Button>
+        </NoData>
       ) : (
-        shown.map((c) => <ExpenseCategoryCard key={c.id} category={c} q={q} open={!collapsed.has(c.id)} onToggle={() => toggle(c.id)} actions={actions} />)
+        <NoData icon={LuInbox} text="No categories yet" hint="Add a category, then add expense heads to it." />
       )}
 
-      {categoryModal && (
-        <NameModal
-          what="Category"
-          title={editing ? 'Edit Category' : 'Add Category'}
-          subtitle={editing ? 'Its expense heads and items stay as they are.' : 'Add expense heads to it after saving.'}
-          placeholder="e.g. Rooms"
-          edit={editing?.name}
-          names={list.map((c) => c.name)}
-          onSave={(name) => (editing ? api.renameCategory(editing.id, { name }) : api.createCategory({ name }))}
-          onClose={() => setCategoryModal(null)}
-          onSaved={() => {
-            setCategoryModal(null)
-            void refresh()
-          }}
-        />
-      )}
-
-      {headModal && (
-        <ExpenseHeadModal
-          {...headModal}
-          onClose={toDelete ? undefined : () => setHeadModal(null)} // Esc in the delete dialog must not close this popup too
-          onSaved={() => {
-            setHeadModal(null)
-            void refresh()
-          }}
-          onDelete={() => headModal.head && setToDelete({ category: headModal.category, head: headModal.head })}
-        />
-      )}
-
-      {toDelete && <ConfirmDialog {...deleteText(toDelete)} confirmText="Delete" loading={deleting} onClose={() => setToDelete(null)} onConfirm={() => confirmDelete(toDelete)} />}
-    </div>
+      {editor?.kind === 'new-category' && <CategoryForm {...form} category={null} all={list} />}
+      {editor?.kind === 'edit-category' && edited && <CategoryForm {...form} category={edited} all={list} />}
+      {editor?.kind === 'add-head' && edited && <HeadForm {...form} category={edited} head={null} />}
+      {editor?.kind === 'edit-head' && edited && <HeadForm {...form} category={edited} head={edited.heads.find((h) => h.id === editor.headId) ?? null} />}
+    </>
   )
 }

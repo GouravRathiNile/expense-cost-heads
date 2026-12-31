@@ -1,10 +1,10 @@
 import { Suspense } from 'react'
 import ExpenseCostHeads from '../../components/ExpenseCostHeads'
-import Loader from '../../components/Loader'
+import { ListSkeleton } from '../../components/Loading'
 
 export default function ExpenseCostHeadsPage() {
   return (
-    <Suspense fallback={<Loader />}>
+    <Suspense fallback={<ListSkeleton />}>
       <ExpenseCostHeads />
     </Suspense>
   )

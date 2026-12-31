@@ -48,3 +48,12 @@ export const splitMatch = (text: string, search: string) => {
   }
   return out
 }
+
+/** The one form or question that is open on the page. */
+export type Editor =
+  | { kind: 'new-category' }
+  | { kind: 'edit-category' | 'delete-category' | 'add-head'; categoryId: number }
+  | { kind: 'edit-head'; categoryId: number; headId: number }
+
+/** id of the button that opens an editor, so it can get the focus back when the editor closes. */
+export const buttonId = (e: Editor) => [e.kind, 'categoryId' in e && e.categoryId, 'headId' in e && e.headId].filter(Boolean).join('-')

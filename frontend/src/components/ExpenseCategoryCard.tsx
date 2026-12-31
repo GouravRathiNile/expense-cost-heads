@@ -1,17 +1,20 @@
 'use client'
 
-import { LuChevronDown, LuFolderTree, LuListTree, LuPencil, LuPlus, LuTrash2 } from 'react-icons/lu'
-import { splitMatch } from '../lib/expenseHelpers'
+import toast from 'react-hot-toast'
+import { LuChevronDown, LuPencil, LuPlus, LuTrash2 } from 'react-icons/lu'
+import { api } from '../lib/api'
+import { type Editor, buttonId, countAll, splitMatch } from '../lib/expenseHelpers'
 import { plural } from '../lib/format'
-import type { ExpenseCategory, ExpenseHead } from '../types/api'
-import ActionPill from './ActionPill'
+import type { ExpenseCategory } from '../types/api'
 import Button from './Button'
+import InlineConfirm from './InlineConfirm'
+import SectionTitle from './SectionTitle'
 
-/** Text with the search term highlighted (bold, primary colour). */
+/** Text with the search term highlighted. */
 function Mark({ text, q }: { text: string; q: string }) {
   return splitMatch(text, q).map((p, i) =>
     p.match ? (
-      <mark key={i} className="rounded bg-primarySoft px-0.5 font-bold text-primary">
+      <mark key={i} className="rounded bg-brand100 text-inherit">
         {p.text}
       </mark>
     ) : (
@@ -21,95 +24,102 @@ function Mark({ text, q }: { text: string; q: string }) {
 }
 
 interface Props {
+  /** The category with only the heads that match the search. */
   category: ExpenseCategory
+  all: ExpenseCategory[]
   /** Search text to highlight. */
   q: string
   open: boolean
   onToggle: () => void
-  actions: {
-    editCategory: (c: ExpenseCategory) => void
-    deleteCategory: (c: ExpenseCategory) => void
-    addHead: (c: ExpenseCategory) => void
-    editHead: (c: ExpenseCategory, h: ExpenseHead) => void
-  }
+  /** Show the "Delete …?" question. */
+  deleting: boolean
+  onEdit: (editor: Editor) => void
+  onCancel: () => void
+  onDeleted: () => void
 }
 
-/**
- * One category card: header (click = collapse / expand) with + Head / Edit / Delete,
- * one row per head: name | item chips | one Edit button (opens ExpenseHeadModal for the head and all its items).
- */
-export default function ExpenseCategoryCard({ category: c, q, open, onToggle, actions: act }: Props) {
-  const items = c.heads.reduce((n, h) => n + h.items.length, 0)
+/** One category: title with its buttons, then a row per head (name | items | Edit). */
+export default function ExpenseCategoryCard({ category: c, all, q, open, onToggle, deleting, onEdit, onCancel, onDeleted }: Props) {
+  const full = all.find((x) => x.id === c.id) ?? c // search can hide heads; the delete question counts all of them
+  const { heads, items } = countAll([c])
+  const total = countAll([full])
+  const button = (kind: 'add-head' | 'edit-category' | 'delete-category') => ({ id: buttonId({ kind, categoryId: c.id }), onClick: () => onEdit({ kind, categoryId: c.id }) })
+
   return (
-    <section className="mb-4 overflow-hidden rounded-2xl border border-borderSoft bg-surface shadow-card">
-      <header className={`flex flex-wrap items-center gap-3 px-5 py-3 ${open ? 'border-b border-borderSoft' : ''}`}>
-        <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-infoSoft text-info">
-            <LuFolderTree size={17} />
+    <section aria-label={c.name} className="card mb-4">
+      <header className="flex flex-wrap items-center gap-3 px-[18px] py-3.5">
+        <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-w-[200px] flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 rounded-md text-left">
+          <SectionTitle>
+            <Mark text={c.name} q={q} />
+          </SectionTitle>
+          <span className="text-sm text-muted">
+            {plural(heads, 'head', 'heads')} · {plural(items, 'item', 'items')}
           </span>
-          <span className="min-w-0">
-            <span className="block truncate text-[15px] font-bold text-textStrong">
-              <Mark text={c.name} q={q} />
-            </span>
-            <span className="block text-xs text-muted">
-              {plural(c.heads.length, 'head', 'heads')} · {plural(items, 'item', 'items')}
-            </span>
-          </span>
-          <LuChevronDown size={17} className={`shrink-0 text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+          <LuChevronDown size={16} className={`shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
-        <div className="flex items-center gap-1.5">
-          <Button size="sm" variant="outline" icon={LuPlus} onClick={() => act.addHead(c)}>
-            Head
-          </Button>
-          <ActionPill tone="edit" icon={LuPencil} label="Edit" onClick={() => act.editCategory(c)} compact />
-          <ActionPill tone="delete" icon={LuTrash2} label="Delete" onClick={() => act.deleteCategory(c)} compact />
-        </div>
+        {deleting ? (
+          <InlineConfirm
+            question={`Delete ${c.name}${total.heads ? ` with ${plural(total.heads, 'head', 'heads')} and ${plural(total.items, 'item', 'items')}` : ''}?`}
+            onCancel={onCancel}
+            onDelete={async () => {
+              await api.deleteCategory(c.id)
+              toast.success(`${c.name} deleted`)
+              onDeleted()
+            }}
+          />
+        ) : (
+          <div className="flex gap-2">
+            <Button size="sm" icon={LuPlus} {...button('add-head')}>
+              Add head
+            </Button>
+            <Button size="sm" variant="ghost" icon={LuPencil} {...button('edit-category')}>
+              Edit
+            </Button>
+            <Button size="sm" variant="ghost" icon={LuTrash2} {...button('delete-category')}>
+              Delete
+            </Button>
+          </div>
+        )}
       </header>
 
-      {open &&
-        (c.heads.length === 0 ? (
-          <div className="p-4">
-            <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-borderStrong px-4 py-5 text-center">
-              <LuListTree size={20} className="text-muted" />
-              <p className="text-sm text-muted">No expense heads in this category yet.</p>
-              <Button size="sm" variant="outline" icon={LuPlus} onClick={() => act.addHead(c)}>
-                Add expense head
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <>
-            {/* Column titles (desktop) – reads like a table */}
-            <div className="hidden grid-cols-[minmax(0,300px)_1fr_auto] gap-5 border-b border-borderSoft bg-mutedFill px-5 py-2 text-2xs font-bold uppercase tracking-[0.06em] text-subtle md:grid">
-              <span>Expense head</span>
-              <span>Expense items</span>
-              <span className="w-[68px] text-center">Action</span>
-            </div>
-            <ul className="divide-y divide-borderSoft">
-              {c.heads.map((h) => (
-                <li key={h.id} className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 px-5 py-3 transition-colors hover:bg-background md:grid-cols-[minmax(0,300px)_1fr_auto] md:gap-5">
-                  <p className="min-w-0 text-sm font-semibold text-textStrong">
-                    <Mark text={h.name} q={q} />
-                  </p>
-                  <div className="col-span-2 row-start-2 flex flex-wrap content-start gap-1.5 md:col-span-1 md:row-start-auto">
-                    {h.items.length > 0 ? (
-                      h.items.map((e) => (
-                        <span key={e} className="rounded-lg border border-borderSoft bg-segBg px-2.5 py-1 text-xs font-medium text-text">
-                          <Mark text={e} q={q} />
-                        </span>
-                      ))
-                    ) : (
-                      <p className="text-xs italic text-muted">No expense items yet</p>
-                    )}
-                  </div>
-                  <div className="col-start-2 row-start-1 flex w-[68px] justify-center self-start md:col-start-auto md:row-start-auto">
-                    <ActionPill tone="edit" icon={LuPencil} label="Edit" onClick={() => act.editHead(c, h)} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </>
-        ))}
+      {open && (
+        <div className="overflow-hidden rounded-b-[15px]">
+          {c.heads.length === 0 ? (
+            <p className="border-t border-line px-[18px] py-6 text-center text-muted">No expense heads yet. Use “Add head” to add the first one.</p>
+          ) : (
+            <>
+              {/* Column titles (large screens): reads like a table */}
+              <div className="hidden h-10 grid-cols-[minmax(0,300px)_1fr_76px] items-center gap-5 border-t border-line bg-surface2 px-[18px] text-[11.5px] font-bold uppercase tracking-[0.05em] text-muted md:grid">
+                <span>Expense head</span>
+                <span>Expense items</span>
+              </div>
+              <ul className="divide-y divide-line border-t border-line text-[13.5px]">
+                {c.heads.map((h) => {
+                  const edit: Editor = { kind: 'edit-head', categoryId: c.id, headId: h.id }
+                  return (
+                    <li key={h.id} className="grid grid-cols-[1fr_auto] items-start gap-x-3 gap-y-2 px-[18px] py-[11px] hover:bg-rowHover md:grid-cols-[minmax(0,300px)_1fr_76px] md:gap-5">
+                      <p className="min-w-0 break-words py-0.5 font-semibold">
+                        <Mark text={h.name} q={q} />
+                      </p>
+                      <div className="col-span-2 row-start-2 flex min-w-0 flex-wrap gap-1.5 md:col-span-1 md:row-start-auto">
+                        {h.items.length === 0 && <span className="py-0.5 text-muted">No expense items yet</span>}
+                        {h.items.map((item) => (
+                          <span key={item} className="min-w-0 break-words rounded-full border border-line bg-surface2 px-[9px] py-0.5 text-xs font-medium text-ink2">
+                            <Mark text={item} q={q} />
+                          </span>
+                        ))}
+                      </div>
+                      <Button id={buttonId(edit)} size="sm" variant="ghost" icon={LuPencil} aria-label={`Edit ${h.name}`} onClick={() => onEdit(edit)} className="-my-[3px] col-start-2 row-start-1 justify-self-end md:col-start-auto md:row-start-auto">
+                        Edit
+                      </Button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
     </section>
   )
 }

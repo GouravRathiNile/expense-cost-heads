@@ -4,8 +4,8 @@ import NoData from '../components/NoData'
 
 export default function NotFoundPage() {
   return (
-    <NoData icon={LuSearchX} text="Page not found" className="py-24">
-      <Link href="/" className="mt-2 text-sm font-semibold text-primary hover:underline">
+    <NoData icon={LuSearchX} text="Page not found">
+      <Link href="/" className="font-semibold text-brandText hover:underline">
         Back to Home
       </Link>
     </NoData>

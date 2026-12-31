@@ -1,222 +1,118 @@
-// Colours (light + dark) as CSS variables (--c-<token>). Tailwind classes use the token names: bg-surface, text-subtle …
-// Because they are variables, opacity modifiers (bg-primary/50) do NOT work: use a *Soft token.
+// Colours (light + dark) as CSS variables (--c-<token>). Tailwind classes use the token names: bg-surface, text-muted …
+// Because they are variables, opacity modifiers (bg-brand/50) do NOT work: add a token instead.
+// The light values are those of the Term Sheet design system. It has no dark mode, so the dark ones are ours.
 // tailwind.config.ts imports COLORS and SHADOWS from here, so keep this file free of imports.
 
-export const LIGHT = {
-  primary: '#1C3B80',
-  primaryFg: '#FFFFFF',
-  accent: '#DCE5F0',
-  accentFg: '#25405E',
-  brandGold: '#CC8B14',
-
-  background: '#F4F6FA',
+const LIGHT = {
+  page: '#F5F7F9',
   surface: '#FFFFFF',
-  mutedFill: '#F2F3F5',
-  scrim: 'rgba(18, 26, 38, 0.52)',
-  iconChip: 'rgba(255, 255, 255, 0.6)',
-  skeleton: '#DFE3EB',
-  overlaySoft: 'rgba(37, 64, 94, 0.07)',
-  overlayBorder: 'rgba(37, 64, 94, 0.12)',
-  onAccent: '#FFFFFF',
-  onPrimaryOverlay: 'rgba(255, 255, 255, 0.22)',
-  onDarkFill: 'rgba(255, 255, 255, 0.14)',
-  onDarkBorder: 'rgba(255, 255, 255, 0.10)',
-  mediaBackdrop: '#0B0F16',
-  mediaBadge: 'rgba(27, 42, 68, 0.82)',
+  surface2: '#F3F4F6', // table header, side panels, read-only inputs
+  rowHover: '#FAFBFF',
+  bar: 'rgba(255, 255, 255, 0.88)', // top bar (blurred)
+  hairline: 'rgba(0, 0, 0, 0.05)', // card border
+  line: '#E5E7EB',
+  line2: '#D1D4DC', // input and button borders
+  lineHover: '#B8C2D3',
 
-  text: '#21262F',
-  textStrong: '#1D2433',
-  textMuted: '#677183',
-  textSecondary: '#64748B',
-  textPlaceholder: '#9CA3AF',
+  ink: '#212A36',
+  ink2: '#394556',
+  muted: '#627084',
+  faint: '#929CAA',
 
-  border: '#E7EAF0',
-  borderSoft: '#EEF1F6',
-  borderStrong: '#D7DEE8',
+  brand: '#263C5A', // fills
+  brandHover: '#1D2E44',
+  brandText: '#263C5A', // links, icons, focus
+  brand50: '#E2E9F3',
+  brand100: '#C9D7E8',
+  focus: 'rgba(27, 46, 84, 0.16)',
+  onFill: '#FFFFFF',
+  // Only for: active menu item, bar before a card title, label under the product name.
+  gold: '#CC8A0F',
 
-  shadowTint: '#1B2A44',
+  navy: '#121926',
+  navy2: '#1E293E',
+  navyLine: 'rgba(255, 255, 255, 0.07)',
+  navyText: '#CBD5E1',
+  navyMuted: '#8494AB',
+  scrim: 'rgba(15, 23, 42, 0.5)',
 
-  success: '#29A352',
-  warning: '#E8893A',
-  error: '#DE4A5C',
-  info: '#2367C2',
+  warn: '#8B4818',
+  warnBg: 'rgba(232, 143, 48, 0.18)',
+  bad: '#C32232',
+  badFill: '#C32232',
+  badFillHover: '#991B1B',
+  badBg: 'rgba(221, 60, 77, 0.14)',
+  info: '#1F5CAD',
+  infoBg: 'rgba(34, 104, 195, 0.14)',
+  violet: '#6D28D9',
+  violetBg: '#EDE9FE',
+  noticeBad: '#FEF2F2',
+  noticeBadLine: '#FECACA',
+  noticeBadText: '#7F1D1D',
 
-  successSoft: 'rgba(41, 163, 82, 0.12)',
-  successBorder: 'rgba(41, 163, 82, 0.30)',
-  warningSoft: 'rgba(232, 137, 58, 0.12)',
-  warningBorder: 'rgba(232, 137, 58, 0.30)',
-  errorSoft: 'rgba(222, 74, 92, 0.12)',
-  errorBorder: 'rgba(222, 74, 92, 0.30)',
-  infoSoft: 'rgba(35, 103, 194, 0.12)',
-  infoBorder: 'rgba(35, 103, 194, 0.30)',
-  primarySoft: 'rgba(37, 64, 94, 0.10)',
-  primarySoftBorder: 'rgba(37, 64, 94, 0.20)',
-
-  sidebarBg: '#121A26',
-  sidebarFg: '#DCDFE5',
-  sidebarAccent: '#1E2939',
-  sidebarBorder: '#1E2939',
-  sidebarMuted: 'rgba(220, 223, 229, 0.45)',
-  sidebarDim: 'rgba(220, 223, 229, 0.80)',
-  sidebarFooter: 'rgba(220, 223, 229, 0.40)',
-
-  // Segmented tabs: fill + border of the selected pill (reference look).
-  tabActive: '#eaecee', // selected pill fill – a little darker than the track (mutedFill #F2F3F5)
-  tabActiveBorder: '#cdd0d8',
-
-  // Module icon palette (Home tiles / module search) – extra hues so every module gets its own colour.
-  violet: '#7C3AED',
-  violetSoft: 'rgba(124, 58, 237, 0.12)',
-  violetBorder: 'rgba(124, 58, 237, 0.30)',
-  teal: '#0F9488',
-  tealSoft: 'rgba(15, 148, 136, 0.12)',
-  tealBorder: 'rgba(15, 148, 136, 0.30)',
-  pink: '#DB2777',
-  pinkSoft: 'rgba(219, 39, 119, 0.12)',
-  pinkBorder: 'rgba(219, 39, 119, 0.30)',
-  cyan: '#0891B2',
-  cyanSoft: 'rgba(8, 145, 178, 0.12)',
-  cyanBorder: 'rgba(8, 145, 178, 0.30)',
-  lime: '#5E9A0B',
-  limeSoft: 'rgba(94, 154, 11, 0.12)',
-  limeBorder: 'rgba(94, 154, 11, 0.30)',
-  amber: '#C48A04',
-  amberSoft: 'rgba(196, 138, 4, 0.12)',
-  amberBorder: 'rgba(196, 138, 4, 0.30)',
-  fuchsia: '#B62AC6',
-  fuchsiaSoft: 'rgba(182, 42, 198, 0.12)',
-  fuchsiaBorder: 'rgba(182, 42, 198, 0.30)',
+  toast: '#0F172A',
 }
 
-export const DARK = {
-  primary: '#446CA2',
-  primaryFg: '#FFFFFF',
-  accent: '#262F40',
-  accentFg: '#F0F2F4',
-  brandGold: '#F29E0D',
+const DARK: typeof LIGHT = {
+  page: '#0F141F',
+  surface: '#161D2B',
+  surface2: '#1E2636',
+  rowHover: '#1A2232',
+  bar: 'rgba(22, 29, 43, 0.88)',
+  hairline: 'rgba(255, 255, 255, 0.07)',
+  line: '#293245',
+  line2: '#394560',
+  lineHover: '#536180',
 
-  background: '#0F141F',
-  surface: '#141B29',
-  mutedFill: '#222A39',
-  scrim: 'rgba(0, 0, 0, 0.60)',
-  iconChip: 'rgba(0, 0, 0, 0.30)',
-  skeleton: '#2A3448',
-  overlaySoft: 'rgba(255, 255, 255, 0.07)',
-  overlayBorder: 'rgba(255, 255, 255, 0.14)',
-  onAccent: '#FFFFFF',
-  onPrimaryOverlay: 'rgba(255, 255, 255, 0.22)',
-  onDarkFill: 'rgba(255, 255, 255, 0.14)',
-  onDarkBorder: 'rgba(255, 255, 255, 0.10)',
-  mediaBackdrop: '#0B0F16',
-  mediaBadge: 'rgba(27, 42, 68, 0.82)',
+  ink: '#F0F2F4',
+  ink2: '#CDD4DF',
+  muted: '#9DA8B9',
+  faint: '#7C889C',
 
-  text: '#F0F2F4',
-  textStrong: '#FFFFFF',
-  textMuted: '#9DA3AF',
-  textSecondary: '#A8B0C0',
-  textPlaceholder: '#7C8494',
+  brand: '#446CA2',
+  brandHover: '#507BB5',
+  brandText: '#9DBCE4',
+  brand50: '#22324B',
+  brand100: '#30476A',
+  focus: 'rgba(125, 165, 220, 0.28)',
+  onFill: '#FFFFFF',
+  gold: '#F29E0D',
 
-  border: '#262F40',
-  borderSoft: '#1C2433',
-  borderStrong: '#34405A',
+  navy: '#090D16',
+  navy2: '#1A2232',
+  navyLine: 'rgba(255, 255, 255, 0.07)',
+  navyText: '#CBD5E1',
+  navyMuted: '#8494AB',
+  scrim: 'rgba(0, 0, 0, 0.6)',
 
-  shadowTint: '#000000',
+  warn: '#F5B36B',
+  warnBg: 'rgba(245, 156, 61, 0.18)',
+  bad: '#F28B96',
+  badFill: '#C83546',
+  badFillHover: '#B02A3A',
+  badBg: 'rgba(221, 60, 76, 0.18)',
+  info: '#7FB0F5',
+  infoBg: 'rgba(76, 147, 240, 0.18)',
+  violet: '#B9A2FB',
+  violetBg: 'rgba(167, 139, 250, 0.18)',
+  noticeBad: '#321B24',
+  noticeBadLine: '#6B2B38',
+  noticeBadText: '#F9C6CC',
 
-  success: '#39C66D',
-  warning: '#F59C3D',
-  error: '#DD3C4C',
-  info: '#4C93F0',
-
-  successSoft: 'rgba(57, 198, 109, 0.16)',
-  successBorder: 'rgba(57, 198, 109, 0.35)',
-  warningSoft: 'rgba(245, 156, 61, 0.16)',
-  warningBorder: 'rgba(245, 156, 61, 0.35)',
-  errorSoft: 'rgba(221, 60, 76, 0.16)',
-  errorBorder: 'rgba(221, 60, 76, 0.35)',
-  infoSoft: 'rgba(76, 147, 240, 0.16)',
-  infoBorder: 'rgba(76, 147, 240, 0.35)',
-  primarySoft: 'rgba(68, 108, 162, 0.18)',
-  primarySoftBorder: 'rgba(68, 108, 162, 0.32)',
-
-  sidebarBg: '#090D16',
-  sidebarFg: '#E2E4E9',
-  sidebarAccent: '#1A2232',
-  sidebarBorder: '#1E2738',
-  sidebarMuted: 'rgba(226, 228, 233, 0.45)',
-  sidebarDim: 'rgba(226, 228, 233, 0.80)',
-  sidebarFooter: 'rgba(226, 228, 233, 0.40)',
-
-  // Segmented tabs: border of the selected pill (reference look).
-  tabActive: '#2B3445', // selected pill fill – a little different from the track (mutedFill #222A39)
-  tabActiveBorder: '#6B778E',
-
-  // Module icon palette (Home tiles / module search) – extra hues so every module gets its own colour.
-  violet: '#A78BFA',
-  violetSoft: 'rgba(167, 139, 250, 0.16)',
-  violetBorder: 'rgba(167, 139, 250, 0.35)',
-  teal: '#2DD4BF',
-  tealSoft: 'rgba(45, 212, 191, 0.16)',
-  tealBorder: 'rgba(45, 212, 191, 0.35)',
-  pink: '#F472B6',
-  pinkSoft: 'rgba(244, 114, 182, 0.16)',
-  pinkBorder: 'rgba(244, 114, 182, 0.35)',
-  cyan: '#22D3EE',
-  cyanSoft: 'rgba(34, 211, 238, 0.16)',
-  cyanBorder: 'rgba(34, 211, 238, 0.35)',
-  lime: '#A3E635',
-  limeSoft: 'rgba(163, 230, 53, 0.16)',
-  limeBorder: 'rgba(163, 230, 53, 0.35)',
-  amber: '#FACC15',
-  amberSoft: 'rgba(250, 204, 21, 0.16)',
-  amberBorder: 'rgba(250, 204, 21, 0.35)',
-  fuchsia: '#E879F9',
-  fuchsiaSoft: 'rgba(232, 121, 249, 0.16)',
-  fuchsiaBorder: 'rgba(232, 121, 249, 0.35)',
+  toast: '#2A3448',
 }
 
-/** Shadows (subtle / card / elevated) as CSS box-shadows, tinted with shadowTint. */
-const hexToRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')
-const buildShadows = (tint: string) => {
-  const rgb = hexToRgb(tint)
-  return {
-    shadowSubtle: `0 2px 8px rgba(${rgb}, 0.06)`,
-    shadowCard: `0 8px 18px rgba(${rgb}, 0.09)`,
-    shadowElevated: `0 18px 30px rgba(${rgb}, 0.16)`,
-  }
-}
-const SHADOW_VARS = { light: buildShadows(LIGHT.shadowTint), dark: buildShadows(DARK.shadowTint) }
+const shadows = (rgb: string, k: number) => ({
+  shadow1: `0 1px 3px 0 rgba(${rgb}, ${0.06 * k}), 0 1px 2px -1px rgba(${rgb}, ${0.06 * k})`,
+  shadow2: `0 10px 30px -10px rgba(${rgb}, ${0.15 * k})`,
+  shadow3: `0 18px 48px -12px rgba(${rgb}, ${0.28 * k})`,
+})
 
-/** Old web token names kept so existing screens keep working. */
-const ALIASES: Record<string, string> = {
-  pageBg: 'background',
-  segBg: 'mutedFill',
-  divider: 'borderSoft',
-  subtle: 'textMuted',
-  muted: 'textPlaceholder',
-  headerBg: 'mutedFill',
-  headerText: 'accentFg',
-  red: 'error',
-  redSoft: 'errorSoft',
-  redRow: 'errorSoft',
-  orange: 'warning',
-  orangeSoft: 'warningSoft',
-  green: 'success',
-  greenSoft: 'successSoft',
-}
+/** { token: 'var(--c-token)' }: works in light and dark. */
+export const COLORS: Record<string, string> = Object.fromEntries(Object.keys(LIGHT).map((k) => [k, `var(--c-${k})`]))
 
-/** { token: 'var(--c-token)' } – use in inline styles; works in light and dark. */
-export const COLORS: Record<string, string> = Object.fromEntries(
-  [...Object.keys(LIGHT), ...Object.keys(ALIASES)].map((k) => [
-    k,
-    `var(--c-${ALIASES[k] || k})`,
-  ]),
-)
-
-export const SHADOWS = {
-  subtle: 'var(--c-shadowSubtle)',
-  card: 'var(--c-shadowCard)',
-  elevated: 'var(--c-shadowElevated)',
-}
+/** 1 = cards and buttons, 2 = lifted card, 3 = menus and dropdowns. */
+export const SHADOWS = { 1: 'var(--c-shadow1)', 2: 'var(--c-shadow2)', 3: 'var(--c-shadow3)' }
 
 const cssVars = (palette: Record<string, string>) =>
   Object.entries(palette)
@@ -225,7 +121,7 @@ const cssVars = (palette: Record<string, string>) =>
 
 /** Both palettes as CSS, put in <head> by app/layout.tsx. The `dark` class on <html> picks the dark one. */
 export const THEME_CSS =
-  `:root{color-scheme:light;${cssVars({ ...LIGHT, ...SHADOW_VARS.light })}}` + `:root.dark{color-scheme:dark;${cssVars({ ...DARK, ...SHADOW_VARS.dark })}}`
+  `:root{color-scheme:light;${cssVars({ ...LIGHT, ...shadows('33, 42, 54', 1) })}}` + `:root.dark{color-scheme:dark;${cssVars({ ...DARK, ...shadows('0, 0, 0', 2) })}}`
 
 export const THEME_KEY = 'baikalsphere.themeMode'
 

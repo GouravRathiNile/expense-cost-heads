@@ -1,12 +1,13 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
-import { LuDownload, LuMaximize, LuMinimize, LuZoomIn, LuZoomOut } from 'react-icons/lu'
-import ScreenHeader from './ScreenHeader'
-import { IconButton } from './Button'
+import { LuArrowLeft, LuDownload, LuMaximize, LuMinimize, LuTriangleAlert, LuZoomIn, LuZoomOut } from 'react-icons/lu'
+import Button, { IconButton } from './Button'
+import { CardSpinner } from './Loading'
 import NoData from './NoData'
-import Loader from './Loader'
+import PageHeader from './PageHeader'
 
 const MIN_ZOOM = 1
 const MAX_ZOOM = 3
@@ -45,50 +46,40 @@ export default function PdfViewer({ title, url, fileName, loading, backTo }: Pro
   }
 
   return (
-    <div className="flex h-full flex-col">
-      <ScreenHeader title={title} subtitle={fileName} backTo={backTo}>
-        <div className="flex flex-wrap items-center gap-2">
-          <IconButton icon={LuZoomOut} title="Zoom out" disabled={!url || zoom <= MIN_ZOOM} onClick={() => setZoom((z) => Math.max(MIN_ZOOM, z - STEP))} />
-          <span className="hidden w-12 text-center text-sm font-semibold text-subtle sm:inline">{Math.round(zoom * 100)}%</span>
-          <IconButton icon={LuZoomIn} title="Zoom in" disabled={!url || zoom >= MAX_ZOOM} onClick={() => setZoom((z) => Math.min(MAX_ZOOM, z + STEP))} />
-          <IconButton icon={LuMaximize} title="Full screen" disabled={!url} onClick={toggleFull} />
-          <button
-            type="button"
-            onClick={onDownload}
-            disabled={!url}
-            title="Download"
-            className="inline-flex h-9 items-center gap-2 rounded-full bg-accentFg px-4 text-[13px] font-medium text-surface shadow-subtle hover:opacity-90 disabled:opacity-60"
-          >
-            <LuDownload size={16} />
-            <span className="hidden sm:inline">Download</span>
-          </button>
-        </div>
-      </ScreenHeader>
+    <>
+      <Link href={backTo} className="-ml-3 mb-2 inline-flex h-[30px] items-center gap-[7px] rounded-full px-3 text-sm font-semibold text-ink2 hover:bg-surface2">
+        <LuArrowLeft size={14} /> Back to Expense Cost Heads
+      </Link>
+      <PageHeader title={title} subtitle={fileName}>
+        <IconButton icon={LuZoomOut} title="Zoom out" disabled={!url || zoom <= MIN_ZOOM} onClick={() => setZoom((z) => Math.max(MIN_ZOOM, z - STEP))} />
+        <span className="w-11 text-center text-sm font-semibold tabular-nums text-muted">{Math.round(zoom * 100)}%</span>
+        <IconButton icon={LuZoomIn} title="Zoom in" disabled={!url || zoom >= MAX_ZOOM} onClick={() => setZoom((z) => Math.min(MAX_ZOOM, z + STEP))} />
+        <IconButton icon={LuMaximize} title="Full screen" disabled={!url} onClick={toggleFull} />
+        <Button variant="primary" icon={LuDownload} disabled={!url} onClick={onDownload}>
+          Download
+        </Button>
+      </PageHeader>
 
       {loading ? (
-        <Loader />
+        <CardSpinner />
       ) : !url ? (
-        <NoData text="No PDF to show" />
+        <NoData error icon={LuTriangleAlert} text="No PDF to show" hint="The expense heads could not be loaded." />
       ) : (
-        <div ref={frameBox} className={`relative min-h-0 flex-1 overflow-auto bg-mutedFill ${full ? '' : 'rounded-2xl border border-borderSoft shadow-card'}`}>
+        <div ref={frameBox} className={`relative overflow-auto bg-surface2 ${full ? '' : 'rounded-card border border-line shadow-1'}`}>
           <iframe
             key={url}
             title={title}
             src={`${url}#toolbar=0&navpanes=0&view=FitH`} // FitH = page fits the width (browsers that support it)
             className="block w-full bg-surface"
-            style={full ? { width: `${zoom * 100}%`, height: `calc(${zoom} * 100vh)` } : { width: `${zoom * 100}%`, height: `calc(${zoom} * (100vh - 170px))`, minHeight: 420 }}
+            style={full ? { width: `${zoom * 100}%`, height: `calc(${zoom} * 100vh)` } : { width: `${zoom * 100}%`, height: `calc(${zoom} * (100vh - 215px))`, minHeight: 420 }}
           />
           {full && (
-            <button
-              type="button"
-              onClick={toggleFull}
-              className="fixed right-4 top-4 z-10 inline-flex h-9 items-center gap-2 rounded-full bg-accentFg px-4 text-[13px] font-medium text-surface shadow-elevated hover:opacity-90"
-            >
-              <LuMinimize size={16} /> Exit full screen
-            </button>
+            <Button variant="primary" icon={LuMinimize} onClick={toggleFull} className="fixed right-4 top-4 z-10">
+              Exit full screen
+            </Button>
           )}
         </div>
       )}
-    </div>
+    </>
   )
 }

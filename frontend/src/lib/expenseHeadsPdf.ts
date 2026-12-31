@@ -2,20 +2,19 @@ import dayjs from 'dayjs'
 import type { ExpenseCategory } from '../types/api'
 import { fmtWhole, plural } from './format'
 import { A4, SimplePdf } from './simplePdf'
-import { LIGHT } from './theme'
 
-// Modern, one-colour palette: the theme primary (solid for small accents, soft tint for fills) + greys.
+// The PDF has its own fixed colours; it does not follow the app's theme.
 const C = {
-  ink: LIGHT.textStrong,
-  text: LIGHT.text,
-  muted: LIGHT.textMuted,
-  hint: LIGHT.textPlaceholder,
-  primary: LIGHT.primary,
-  onPrimary: LIGHT.primaryFg,
-  tint: LIGHT.infoSoft, // light blue fill
-  white: LIGHT.surface,
-  band: LIGHT.mutedFill,
-  line: LIGHT.border,
+  ink: '#1D2433',
+  text: '#21262F',
+  muted: '#677183',
+  hint: '#9CA3AF',
+  primary: '#1C3B80',
+  onPrimary: '#FFFFFF',
+  tint: 'rgba(35, 103, 194, 0.12)', // light blue fill
+  white: '#FFFFFF',
+  band: '#F2F3F5',
+  line: '#E7EAF0',
 }
 
 const M = 40 // page margin
@@ -31,7 +30,7 @@ const LH = 14.5 // line height in a row
 const PAD = 9 // row padding top / bottom
 
 /**
- * Expense Cost Heads → PDF Blob made in the browser (no API). Modern look with one colour (theme primary):
+ * Expense Cost Heads → PDF Blob made in the browser (no API). Modern look with one colour (navy):
  * page 1 – light-blue header card (brand, date, title, category) + three stat cards;
  * per category – primary number badge + name + counts, then a table (grey head row, thin lines, count pills).
  * Rows never split across pages; a continued category repeats its heading + table head. Footer on every page.

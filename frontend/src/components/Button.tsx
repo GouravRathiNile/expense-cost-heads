@@ -1,92 +1,50 @@
 import type { ButtonHTMLAttributes } from 'react'
 import type { IconType } from 'react-icons'
 
-// Same look everywhere (reference): pill shape, medium text.
-//  primary = solid dark navy (accentFg) · outline / secondary / soft / info = light border, transparent, dark text
-//  colour variants (danger / success / warning + *Soft) keep their colours for approve / reject / return.
-const NEUTRAL = 'border border-borderStrong bg-transparent text-text hover:border-textPlaceholder hover:bg-mutedFill'
 const VARIANTS = {
-  primary: 'bg-accentFg text-surface shadow-subtle hover:opacity-90',
-  secondary: NEUTRAL,
-  outline: NEUTRAL,
-  soft: NEUTRAL,
-  info: NEUTRAL,
-  ghost: 'bg-transparent text-text hover:bg-mutedFill',
-  danger: 'bg-error text-onAccent shadow-subtle hover:brightness-95',
-  success: 'bg-success text-onAccent shadow-subtle hover:brightness-95',
-  warning: 'bg-warning text-onAccent shadow-subtle hover:brightness-95',
-  successSoft: 'bg-successSoft text-success border border-successBorder hover:border-success',
-  errorSoft: 'bg-errorSoft text-error border border-errorBorder hover:border-error',
-  warningSoft: 'bg-warningSoft text-warning border border-warningBorder hover:border-warning',
+  primary: 'border-brand bg-brand text-onFill shadow-1 hover:border-brandHover hover:bg-brandHover',
+  secondary: 'border-line2 bg-surface text-ink2 shadow-1 hover:border-lineHover hover:bg-surface2',
+  ghost: 'border-transparent bg-transparent text-ink2 hover:border-line hover:bg-surface2',
+  danger: 'border-badFill bg-badFill text-onFill shadow-1 hover:border-badFillHover hover:bg-badFillHover',
 }
-const SIZES = {
-  sm: 'min-h-[30px] px-3 text-xs gap-1.5',
-  md: 'min-h-[36px] px-4 text-[13px] gap-2',
-  lg: 'min-h-[40px] px-5 text-sm gap-2',
-}
-const ICON = { sm: 14, md: 15, lg: 16 }
+const SIZES = { md: 'h-[38px] px-[18px] text-base', sm: 'h-[30px] px-3 text-sm' }
+const ICON_SIZES = { md: 'h-[38px] w-[38px]', sm: 'h-[30px] w-[30px]' }
+const BASE = 'inline-flex shrink-0 items-center justify-center gap-[7px] whitespace-nowrap rounded-full border font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50'
 
-/**
- * Pill buttons. Variants: primary (dark navy) | outline / secondary / soft / info (light border) | ghost | danger | success | warning |
- * successSoft | errorSoft | warningSoft (approve / reject / return). Sizes: sm 30 / md 36 / lg 40 (default).
- * `loading` shows a spinner and disables the button. Disabled/loading → 50% opacity.
- */
+export const Spinner = ({ size = 15 }: { size?: number }) => (
+  <span aria-hidden className="shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent" style={{ width: size, height: size }} />
+)
+
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: keyof typeof VARIANTS
   size?: keyof typeof SIZES
-  loading?: boolean
   icon?: IconType
+  /** Shows a spinner in place of the icon and disables the button. */
+  loading?: boolean
 }
 
-export default function Button({
-  children,
-  variant = 'primary',
-  size = 'lg',
-  loading = false,
-  disabled,
-  icon: Icon,
-  className = '',
-  type = 'button',
-  ...rest
-}: ButtonProps) {
+/** Pill button. primary = the main action, danger = delete, ghost = low priority. */
+export default function Button({ children, variant = 'secondary', size = 'md', icon: Icon, loading = false, disabled, className = '', type = 'button', ...rest }: ButtonProps) {
   return (
-    <button
-      type={type}
-      disabled={disabled || loading}
-      className={`inline-flex items-center justify-center rounded-full py-1.5 text-center font-medium leading-tight transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${
-        SIZES[size]
-      } ${VARIANTS[variant]} ${className}`}
-      {...rest}
-    >
-      {loading ? (
-        <span className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" />
-      ) : (
-        Icon && <Icon size={ICON[size]} className="shrink-0" />
-      )}
-      {children !== undefined && <span className="line-clamp-2">{children}</span>}
+    <button type={type} disabled={disabled || loading} className={`${BASE} ${SIZES[size]} ${VARIANTS[variant]} ${className}`} {...rest}>
+      {loading ? <Spinner /> : Icon && <Icon size={size === 'sm' ? 14 : 16} className="shrink-0" />}
+      {children}
     </button>
   )
 }
 
-interface IconButtonProps {
+interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon: IconType
   title: string
-  onClick: () => void
-  disabled?: boolean
+  variant?: keyof typeof VARIANTS
+  size?: keyof typeof SIZES
 }
 
-/** Round icon button used in headers. */
-export function IconButton({ icon: Icon, onClick, title, disabled }: IconButtonProps) {
+/** Button with only an icon; `title` is its name for screen readers and the tooltip. */
+export function IconButton({ icon: Icon, title, variant = 'secondary', size = 'md', className = '', ...rest }: IconButtonProps) {
   return (
-    <button
-      type="button"
-      title={title}
-      aria-label={title}
-      disabled={disabled}
-      onClick={onClick}
-      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-borderStrong bg-transparent text-subtle transition-colors hover:border-textPlaceholder hover:bg-mutedFill hover:text-text disabled:opacity-50"
-    >
-      <Icon size={17} />
+    <button type="button" title={title} aria-label={title} className={`${BASE} ${ICON_SIZES[size]} ${VARIANTS[variant]} ${className}`} {...rest}>
+      <Icon size={size === 'sm' ? 14 : 16} />
     </button>
   )
 }

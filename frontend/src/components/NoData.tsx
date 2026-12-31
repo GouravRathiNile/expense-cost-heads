@@ -1,27 +1,26 @@
 import type { ReactNode } from 'react'
 import type { IconType } from 'react-icons'
-import { LuInbox } from 'react-icons/lu'
 
 interface Props {
-  text?: string
-  subtitle?: string
-  icon?: IconType
-  className?: string
+  icon: IconType
+  text: string
+  hint?: string
+  /** Something went wrong (red icon). */
+  error?: boolean
+  /** Button or link below the text. */
   children?: ReactNode
 }
 
-/** Empty state: centred card with a round icon badge. */
-export default function NoData({ text = 'No Data Found', subtitle, icon: Icon = LuInbox, className = '', children }: Props) {
+/** Card for "nothing here" and "could not load". */
+export default function NoData({ icon: Icon, text, hint, error = false, children }: Props) {
   return (
-    <div className={`flex justify-center py-10 ${className}`}>
-      <div className="flex w-full max-w-[420px] flex-col items-center gap-2 rounded-sheet border border-border bg-surface px-6 py-8 text-center">
-        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-mutedFill text-subtle">
-          <Icon size={26} />
-        </span>
-        <p className="text-sm font-semibold text-textStrong">{text}</p>
-        {subtitle && <p className="text-sm text-subtle">{subtitle}</p>}
-        {children}
-      </div>
+    <div className="card px-5 py-12 text-center text-muted">
+      <span className={`mb-2.5 inline-flex h-14 w-14 items-center justify-center rounded-card ${error ? 'bg-badBg text-bad' : 'bg-brand50 text-brandText'}`}>
+        <Icon size={28} />
+      </span>
+      <p className="mb-[3px] text-lg font-bold text-ink">{text}</p>
+      {hint && <p>{hint}</p>}
+      {children && <div className="mt-3">{children}</div>}
     </div>
   )
 }
